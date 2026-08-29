@@ -1,0 +1,2 @@
+# Lightweight Vercel Serverless Function Dependencies (No PyTorch/CUDA)
+# Heavy ML training runs on Google Colab/Kaggle GPUs via requirements-gpu.txt

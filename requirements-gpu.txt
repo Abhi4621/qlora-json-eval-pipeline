@@ -1,0 +1,16 @@
+# GPU Fine-Tuning Dependencies (Google Colab / Kaggle / CUDA GPU)
+
+torch>=2.0.0
+transformers>=4.40.0
+peft>=0.10.0
+trl>=0.8.0
+bitsandbytes>=0.42.0
+accelerate>=0.28.0
+datasets>=2.18.0
+python-Levenshtein>=0.25.0
+pydantic>=2.5.0
+pyyaml>=6.0.1
+matplotlib>=3.7.0
+seaborn>=0.12.0
+tqdm>=4.66.0
+jupyter>=1.0.0

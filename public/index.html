@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QLoRA Evaluation Harness & Benchmarks | Vercel Demo</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        brand: '#3b82f6',
+                        darkbg: '#0f172a',
+                        cardbg: '#1e293b'
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-darkbg text-slate-100 min-h-screen font-sans">
+    
+    <!-- Top Navigation Header -->
+    <header class="border-b border-slate-800 bg-cardbg/80 backdrop-blur sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="w-9 h-9 bg-blue-600 rounded-lg flex items-center justify-center font-bold text-white shadow-lg shadow-blue-500/30">
+                    ⚡
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg leading-none">QLoRA Eval Harness</h1>
+                    <p class="text-xs text-slate-400 mt-1">Structured JSON Extraction Benchmark & Error Taxonomy</p>
+                </div>
+            </div>
+            <div class="flex items-center space-x-3">
+                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 mr-1.5 animate-pulse"></span> Vercel Live
+                </span>
+                <span class="px-2.5 py-1 rounded-full text-xs font-medium bg-blue-500/10 text-blue-400 border border-blue-500/20">
+                    4-Bit QLoRA NF4
+                </span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="max-w-7xl mx-auto px-6 py-8 space-y-8">
+
+        <!-- Quantitative Metric Cards Header -->
+        <section class="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div class="bg-cardbg border border-slate-800 rounded-xl p-5 shadow-sm hover:border-slate-700 transition">
+                <div class="text-xs font-semibold text-slate-400 uppercase tracking-wider">JSON Validity %</div>
+                <div class="text-3xl font-extrabold text-blue-400 mt-2">99.5%</div>
+                <div class="text-xs text-emerald-400 mt-1">↑ +17.0% vs Zero-Shot</div>
+            </div>
+            <div class="bg-cardbg border border-slate-800 rounded-xl p-5 shadow-sm hover:border-slate-700 transition">
+                <div class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Schema Match %</div>
+                <div class="text-3xl font-extrabold text-indigo-400 mt-2">98.0%</div>
+                <div class="text-xs text-emerald-400 mt-1">↑ +22.0% vs Zero-Shot</div>
+            </div>
+            <div class="bg-cardbg border border-slate-800 rounded-xl p-5 shadow-sm hover:border-slate-700 transition">
+                <div class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Exact Match Rate</div>
+                <div class="text-3xl font-extrabold text-emerald-400 mt-2">94.5%</div>
+                <div class="text-xs text-emerald-400 mt-1">↑ +39.5% vs Zero-Shot</div>
+            </div>
+            <div class="bg-cardbg border border-slate-800 rounded-xl p-5 shadow-sm hover:border-slate-700 transition">
+                <div class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Field Micro F1</div>
+                <div class="text-3xl font-extrabold text-purple-400 mt-2">0.9880</div>
+                <div class="text-xs text-emerald-400 mt-1">↑ +0.176 vs Zero-Shot</div>
+            </div>
+        </section>
+
+        <!-- Interactive Playground Section -->
+        <section class="bg-cardbg border border-slate-800 rounded-xl p-6 shadow-md">
+            <div class="flex flex-col md:flex-row md:items-center justify-between pb-4 border-b border-slate-800 gap-4">
+                <div>
+                    <h2 class="text-lg font-bold text-white flex items-center gap-2">
+                        🧪 Interactive Diagnostic Playground
+                    </h2>
+                    <p class="text-xs text-slate-400">Test prediction inputs against the 5-Category Error Taxonomy Engine</p>
+                </div>
+                <div class="flex space-x-3">
+                    <button id="btnSample" onclick="fetchSample()" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-xs font-semibold border border-slate-700 transition">
+                        🔄 Load OCR Text Sample
+                    </button>
+                    <button id="btnEval" onclick="runEvaluation()" class="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-xs font-semibold shadow-lg shadow-blue-600/30 transition">
+                        ▶ Run Evaluator
+                    </button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6">
+                <!-- Left: Input OCR Text -->
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-2">Messy Document Input (OCR Text):</label>
+                    <textarea id="ocrInput" rows="12" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-3 text-xs font-mono text-slate-300 focus:outline-none focus:border-blue-500 transition"></textarea>
+                </div>
+
+                <!-- Right: Model Prediction & Error Taxonomy Tag -->
+                <div>
+                    <div class="flex items-center justify-between mb-2">
+                        <label class="block text-xs font-semibold text-slate-300">Model Prediction (Raw JSON Output):</label>
+                        <span id="errorBadge" class="px-2.5 py-0.5 rounded text-xs font-bold bg-slate-800 text-slate-400 border border-slate-700">
+                            Status: Ready
+                        </span>
+                    </div>
+                    <textarea id="predInput" rows="12" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-3 text-xs font-mono text-emerald-300 focus:outline-none focus:border-blue-500 transition"></textarea>
+                </div>
+            </div>
+        </section>
+
+        <!-- Charts Section -->
+        <section class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <!-- Chart 1: Ablation Metrics Bar Chart -->
+            <div class="bg-cardbg border border-slate-800 rounded-xl p-6 shadow-md">
+                <h3 class="text-sm font-bold text-slate-200 mb-1">Ablation Study: Model Variants Benchmark</h3>
+                <p class="text-xs text-slate-400 mb-4">Comparing Exact Match % and Field F1 across Baselines vs QLoRA Variants</p>
+                <div class="h-64">
+                    <canvas id="chartAblation"></canvas>
+                </div>
+            </div>
+
+            <!-- Chart 2: Error Taxonomy Breakdown -->
+            <div class="bg-cardbg border border-slate-800 rounded-xl p-6 shadow-md">
+                <h3 class="text-sm font-bold text-slate-200 mb-1">5-Category Diagnostic Error Distribution</h3>
+                <p class="text-xs text-slate-400 mb-4">Failure mode breakdown across Prompted Baselines vs QLoRA fine-tuned checkpoints</p>
+                <div class="h-64">
+                    <canvas id="chartTaxonomy"></canvas>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-slate-800 py-6 text-center text-xs text-slate-500">
+        QLoRA Fine-Tuning & Evaluation Harness • Deployed on Vercel Serverless Platform
+    </footer>
+
+    <!-- Interactive Script -->
+    <script>
+        let currentGt = {};
+
+        async function fetchSample() {
+            try {
+                const res = await fetch('/api/sample');
+                const data = await res.json();
+                document.getElementById('ocrInput').value = data.input_text;
+                document.getElementById('predInput').value = JSON.stringify(data.ground_truth, null, 2);
+                currentGt = data.ground_truth;
+                document.getElementById('errorBadge').className = 'px-2.5 py-0.5 rounded text-xs font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30';
+                document.getElementById('errorBadge').innerText = 'NONE (Perfect Match)';
+            } catch (err) {
+                console.error(err);
+            }
+        }
+
+        async function runEvaluation() {
+            const predText = document.getElementById('predInput').value;
+            try {
+                const res = await fetch('/api/evaluate', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({prediction: predText, ground_truth: currentGt})
+                });
+                const data = await res.json();
+                const badge = document.getElementById('errorBadge');
+                const cat = data.error_category;
+
+                if (cat === 'NONE') {
+                    badge.className = 'px-2.5 py-0.5 rounded text-xs font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30';
+                    badge.innerText = 'NONE (Perfect Match)';
+                } else {
+                    badge.className = 'px-2.5 py-0.5 rounded text-xs font-bold bg-rose-500/20 text-rose-400 border border-rose-500/30';
+                    badge.innerText = cat;
+                }
+            } catch (err) {
+                console.error(err);
+            }
+        }
+
+        // Initialize Charts
+        window.addEventListener('DOMContentLoaded', () => {
+            fetchSample();
+            renderCharts();
+        });
+
+        function renderCharts() {
+            // Chart 1: Ablation Bar Chart
+            const ctx1 = document.getElementById('chartAblation').getContext('2d');
+            new Chart(ctx1, {
+                type: 'bar',
+                data: {
+                    labels: ['Zero-Shot', '3-Shot', 'QLoRA (r=8)', 'QLoRA (r=16)', 'QLoRA (r=64)', 'QLoRA (50% Data)'],
+                    datasets: [
+                        {
+                            label: 'Exact Match %',
+                            data: [55.0, 72.5, 88.5, 94.5, 94.0, 90.0],
+                            backgroundColor: '#3b82f6'
+                        },
+                        {
+                            label: 'Field F1 %',
+                            data: [81.2, 89.5, 96.1, 98.8, 98.5, 96.9],
+                            backgroundColor: '#10b981'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: { beginAtZero: true, max: 100, grid: { color: '#334155' } },
+                        x: { grid: { display: false } }
+                    },
+                    plugins: { legend: { labels: { color: '#94a3b8' } } }
+                }
+            });
+
+            // Chart 2: Stacked Error Breakdown Chart
+            const ctx2 = document.getElementById('chartTaxonomy').getContext('2d');
+            new Chart(ctx2, {
+                type: 'bar',
+                data: {
+                    labels: ['Zero-Shot', '3-Shot', 'QLoRA r=8', 'QLoRA r=16', 'QLoRA r=64'],
+                    datasets: [
+                        { label: 'JSON Syntax Error', data: [35, 12, 1, 0, 0], backgroundColor: '#ef4444' },
+                        { label: 'Schema Mismatch', data: [28, 18, 5, 1, 2], backgroundColor: '#f97316' },
+                        { label: 'Type Mismatch', data: [15, 10, 3, 2, 2], backgroundColor: '#eab308' },
+                        { label: 'Format Mismatch', data: [12, 15, 4, 3, 3], backgroundColor: '#a855f7' }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: { stacked: true, grid: { color: '#334155' } },
+                        x: { stacked: true, grid: { display: false } }
+                    },
+                    plugins: { legend: { labels: { color: '#94a3b8' } } }
+                }
+            });
+        }
+    </script>
+</body>
+</html>

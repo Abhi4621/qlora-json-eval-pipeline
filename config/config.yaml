@@ -1,0 +1,64 @@
+# QLoRA Fine-Tuning & Evaluation Harness Configuration
+
+project:
+  name: "qlora-json-eval-pipeline"
+  task: "structured_json_extraction"
+  seed: 42
+
+model:
+  base_model: "Qwen/Qwen2.5-3B-Instruct"  # Options: Qwen/Qwen2.5-7B-Instruct, Qwen/Qwen2.5-1.5B-Instruct, meta-llama/Llama-3.2-3B-Instruct
+  torch_dtype: "bfloat16"
+  max_seq_length: 1024
+
+qlora:
+  r: 16
+  lora_alpha: 32
+  lora_dropout: 0.05
+  bias: "none"
+  task_type: "CAUSAL_LM"
+  target_modules:
+    - "q_proj"
+    - "k_proj"
+    - "v_proj"
+    - "o_proj"
+    - "gate_proj"
+    - "up_proj"
+    - "down_proj"
+  
+training:
+  per_device_train_batch_size: 4
+  per_device_eval_batch_size: 4
+  gradient_accumulation_steps: 4
+  learning_rate: 2.0e-4
+  weight_decay: 0.01
+  warmup_ratio: 0.03
+  num_train_epochs: 3
+  lr_scheduler_type: "cosine"
+  logging_steps: 10
+  save_strategy: "epoch"
+  eval_strategy: "epoch"
+  fp16: false
+  bf16: true
+  quantization_bits: 4 # QLoRA 4-bit NF4 double quant
+  paged_adam: true
+
+dataset:
+  train_samples: 800
+  val_samples: 100
+  test_samples: 200
+  noise_level: 0.15  # OCR noise / formatting irregularities probability
+  data_dir: "data"
+
+evaluation:
+  output_dir: "results"
+  error_categories:
+    - "JSON_SYNTAX_ERROR"
+    - "SCHEMA_MISMATCH_ERROR"
+    - "TYPE_MISMATCH_ERROR"
+    - "VALUE_EXTRACTION_ERROR"
+    - "FORMAT_MISMATCH_ERROR"
+
+ablations:
+  ranks: [8, 16, 64]
+  learning_rates: [5.0e-5, 2.0e-4, 5.0e-4]
+  dataset_fractions: [0.25, 0.50, 1.00]

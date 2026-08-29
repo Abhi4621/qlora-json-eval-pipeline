@@ -1,0 +1,2 @@
+# Vercel Deployment Requirements
+# Note: For full GPU QLoRA fine-tuning on Colab/Kaggle, use requirements-gpu.txt
